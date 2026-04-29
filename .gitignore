@@ -1,0 +1,34 @@
+# Credentials — NEVER commit these
+corvus.php
+admin.html
+admin-quest.html
+admin-hub.html
+.env
+*.env
+secrets.js
+config.local.js
+
+# Solana / Anchor
+target/
+.anchor/
+node_modules/
+dist/
+.yarn/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Logs
+*.log
+npm-debug.log*
+
+# Keys
+id.json
+*.keypair.json

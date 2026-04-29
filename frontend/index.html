@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GOGquest — Gold or Grave</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Rye&family=Special+Elite&family=Crimson+Pro:ital,wght@0,300;0,400;0,600;1,300;1,400&display=swap" rel="stylesheet">
+<style>
+:root{
+  --gold:#c8960a;--gold-b:#f0c84a;--blood:#8b1a1a;
+  --parch:#e8d4a0;--abyss:#07050300;--tavern:#0e0a05;
+  --dust:#d4bf8a;--faded:#7a6030;--ink:#1a0e04;
+  --rc:#c8a030;--rr:#6ab0f0;--re:#b87af0;--rl:#f08040;
+  --fd:'Rye',cursive;--fh:'Cinzel',serif;--fp:'Special Elite',cursive;--fb:'Crimson Pro',serif;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{overflow-x:hidden}
+body{background:#07050300;background-color:#0a0704;color:var(--dust);font-family:var(--fb);overflow-x:hidden;cursor:none}
+
+/* CURSOR */
+.cur{width:8px;height:8px;background:var(--gold-b);border-radius:50%;position:fixed;pointer-events:none;z-index:9999;transform:translate(-50%,-50%);mix-blend-mode:difference}
+.cur-r{width:40px;height:40px;border:1px solid rgba(240,200,74,.3);border-radius:50%;position:fixed;pointer-events:none;z-index:9998;transform:translate(-50%,-50%);transition:width .3s,height .3s,opacity .3s}
+
+/* NOISE */
+.noise{position:fixed;inset:0;pointer-events:none;z-index:300;opacity:.2;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.05'/%3E%3C/svg%3E")}
+
+/* NAV */
+nav{position:fixed;top:0;left:0;right:0;z-index:500;padding:28px 64px;display:flex;align-items:center;justify-content:space-between;opacity:0}
+.n-logo{font-family:var(--fd);font-size:17px;color:var(--gold-b);letter-spacing:.12em;text-decoration:none}
+.n-links{display:flex;gap:40px;list-style:none}
+.n-links a{font-family:var(--fp);font-size:10px;letter-spacing:.28em;color:var(--faded);text-decoration:none;text-transform:uppercase;transition:color .3s}
+.n-links a:hover{color:var(--gold)}
+.n-cta{font-family:var(--fh);font-size:10px;font-weight:600;letter-spacing:.18em;padding:11px 24px;border:1px solid rgba(200,150,10,.35);background:rgba(200,150,10,.07);color:var(--gold);text-decoration:none;border-radius:3px;transition:all .3s;text-transform:uppercase}
+.n-cta:hover{background:rgba(200,150,10,.18);border-color:var(--gold)}
+
+/* ===== HERO ===== */
+#hero{position:relative;min-height:100vh;overflow:hidden;display:flex;align-items:flex-end;padding:0 64px 80px}
+
+.hero-bg{position:absolute;inset:0;background-image:url('assets/bg-tavern.jpg');background-size:cover;background-position:center top;filter:brightness(.22) saturate(.6);transform:scale(1.1);will-change:transform}
+
+.hero-fog{position:absolute;inset:0;background:linear-gradient(to right,rgba(10,7,4,.92) 0%,rgba(10,7,4,.6) 45%,rgba(10,7,4,.1) 100%)}
+.hero-fog2{position:absolute;inset:0;background:linear-gradient(to top,rgba(10,7,4,1) 0%,rgba(10,7,4,.4) 30%,transparent 60%)}
+
+/* Corvus full bleed */
+.hero-corvus{position:absolute;right:-2%;bottom:0;height:95%;z-index:2;pointer-events:none}
+.hero-corvus img{height:100%;width:auto;object-fit:contain;filter:drop-shadow(-40px 0 80px rgba(0,0,0,.95)) drop-shadow(0 0 120px rgba(200,150,10,.06))}
+.hero-corvus-glow{position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:400px;height:400px;background:radial-gradient(circle,rgba(200,150,10,.08) 0%,transparent 70%);border-radius:50%;filter:blur(40px)}
+
+/* Wanted stamp */
+.hero-stamp{position:absolute;top:140px;right:220px;background:var(--blood);padding:9px 20px;transform:rotate(7deg);z-index:4;opacity:0}
+.hero-stamp span{font-family:var(--fd);font-size:11px;color:var(--parch);letter-spacing:.2em}
+
+/* Hero text */
+.hero-text{position:relative;z-index:10;max-width:680px}
+
+.hero-eyebrow{font-family:var(--fp);font-size:10px;letter-spacing:.4em;color:var(--gold);text-transform:uppercase;margin-bottom:32px;opacity:0;transform:translateY(10px)}
+
+.hero-h1{margin-bottom:28px;line-height:.92;overflow:hidden}
+.hero-h1 .line{display:block;overflow:hidden}
+.hero-h1 .word{font-family:var(--fd);display:block;color:var(--parch);letter-spacing:.02em;transform:translateY(110%);opacity:0}
+.w-gold{font-size:clamp(80px,10vw,140px)}
+.w-or{font-size:clamp(48px,6vw,88px);color:var(--faded)}
+.w-grave{font-size:clamp(80px,10vw,140px);color:var(--gold-b);text-shadow:0 0 80px rgba(240,200,74,.15)}
+
+.hero-sub{font-family:var(--fb);font-size:18px;font-style:italic;color:var(--faded);margin-bottom:48px;opacity:0;transform:translateY(16px)}
+
+.hero-btns{display:flex;gap:16px;opacity:0;transform:translateY(16px)}
+.btn-prim{font-family:var(--fd);font-size:12px;letter-spacing:.1em;padding:18px 38px;background:var(--gold);color:var(--ink);border:none;border-radius:3px;cursor:none;transition:all .35s;text-decoration:none;display:inline-block}
+.btn-prim:hover{background:var(--gold-b);transform:translateY(-3px);box-shadow:0 12px 40px rgba(200,150,10,.3)}
+.btn-sec{font-family:var(--fp);font-size:10px;letter-spacing:.22em;padding:16px 30px;border:1px solid rgba(200,150,10,.3);background:transparent;color:var(--gold);cursor:none;transition:all .3s;text-decoration:none;text-transform:uppercase;display:inline-block;border-radius:3px}
+.btn-sec:hover{border-color:var(--gold);background:rgba(200,150,10,.07)}
+
+/* Scroll hint */
+.hero-scroll{position:absolute;bottom:40px;left:64px;display:flex;align-items:center;gap:14px;z-index:10;opacity:0}
+.hs-line{width:60px;height:1px;background:linear-gradient(90deg,var(--gold),transparent)}
+.hs-text{font-family:var(--fp);font-size:9px;letter-spacing:.3em;color:var(--faded);text-transform:uppercase}
+
+/* ===== MARQUEE ===== */
+#marq{background:#0e0a05;border-top:1px solid rgba(200,150,10,.08);border-bottom:1px solid rgba(200,150,10,.08);padding:22px 0;overflow:hidden;position:relative;z-index:10}
+.marq-wrap{display:flex;white-space:nowrap}
+.marq-track{display:flex;gap:56px;animation:mq 22s linear infinite;flex-shrink:0;padding-right:56px}
+.marq-track2{animation-delay:-11s}
+.mi{font-family:var(--fd);font-size:12px;letter-spacing:.18em;color:rgba(200,150,10,.2);text-transform:uppercase;display:flex;align-items:center;gap:24px;flex-shrink:0}
+.md{width:4px;height:4px;background:rgba(200,150,10,.25);border-radius:50%;flex-shrink:0}
+@keyframes mq{0%{transform:translateX(0)}100%{transform:translateX(-100%)}}
+
+/* ===== CARDS ===== */
+#cards{padding:120px 64px;background:#0a0704}
+.sec-ey{font-family:var(--fp);font-size:10px;letter-spacing:.38em;color:var(--gold);text-transform:uppercase;display:block;margin-bottom:16px}
+.sec-h2{font-family:var(--fd);font-size:clamp(36px,5vw,64px);color:var(--parch);line-height:1.0;margin-bottom:60px;overflow:hidden}
+.sec-h2 span{display:block;transform:translateY(100%);opacity:0}
+
+.cards-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:20px}
+
+/* WANTED POSTER */
+.wc{cursor:none;perspective:1200px;opacity:0;transform:translateY(50px)}
+.wc-in{position:relative;border-radius:3px;padding:20px 15px 22px;overflow:hidden;transition:transform .7s cubic-bezier(.23,1,.32,1);box-shadow:2px 4px 0 rgba(0,0,0,.5),0 16px 50px rgba(0,0,0,.7),inset 0 0 60px rgba(0,0,0,.08)}
+.wc:hover .wc-in{transform:translateY(-12px) rotateY(-5deg) rotateX(3deg)}
+
+/* Parchment texture */
+.wc-tex{position:absolute;inset:0;pointer-events:none;opacity:.07;mix-blend-mode:multiply;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 300 300' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.65' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+
+/* Torn top edge */
+.wc-tear{position:absolute;top:0;left:0;right:0;height:4px;background:repeating-linear-gradient(90deg,transparent,transparent 3px,currentColor 3px,currentColor 5px);opacity:.15}
+
+.wc-top-bar{height:2px;position:absolute;top:0;left:0;right:0}
+.wc-rar{font-family:var(--fp);font-size:7.5px;letter-spacing:.3em;text-align:center;text-transform:uppercase;margin-bottom:7px;display:flex;align-items:center;justify-content:center;gap:7px}
+.rd{width:5px;height:5px;border-radius:50%}
+.wc-wanted{font-family:var(--fd);font-size:21px;text-align:center;letter-spacing:.06em;border-top:2px solid;border-bottom:2px solid;padding:3px 0;margin-bottom:14px}
+.wc-art{width:100%;aspect-ratio:1;object-fit:contain;margin-bottom:13px;filter:sepia(.3) contrast(1.1)}
+.wl-counter-wrap{text-align:center;margin-bottom:28px}
+.wl-counter-num{font-family:var(--fd);font-size:clamp(40px,6vw,72px);color:var(--gold);display:block;line-height:1}
+.wl-counter-label{font-family:var(--fp);font-size:9px;letter-spacing:.35em;color:var(--faded);text-transform:uppercase}
+.gog-msg--success{color:var(--gold)!important}
+.gog-msg--error{color:#c0392b!important}
+.gog-msg--loading{color:var(--faded)!important}
+.wc-name{font-family:var(--fp);font-size:11px;text-align:center;line-height:1.35;margin-bottom:10px;min-height:30px}
+.wc-div{height:1px;background:rgba(0,0,0,.13);margin:8px 0}
+.wc-rl{font-family:var(--fp);font-size:7px;letter-spacing:.28em;text-align:center;text-transform:uppercase;opacity:.5;margin-bottom:3px}
+.wc-rew{font-family:var(--fd);font-size:18px;text-align:center;margin-bottom:13px}
+.wc-btn{width:100%;font-family:var(--fp);font-size:8px;letter-spacing:.22em;text-transform:uppercase;padding:9px;border-radius:2px;border:1px solid;background:transparent;cursor:none;transition:all .3s}
+
+/* Rarity themes */
+.cc .wc-in{background:#e9d5a1}
+.cc .wc-top-bar{background:linear-gradient(90deg,transparent,var(--rc),transparent)}
+.cc .wc-rar,.cc .wc-name,.cc .wc-rl{color:#5a3e0a}
+.cc .rd{background:var(--rc)}
+.cc .wc-wanted{color:#1e1206;border-color:#1e1206}
+.cc .wc-rew{color:#6a4a08}
+.cc .wc-btn{color:#6a4a08;border-color:rgba(106,74,8,.3)}
+.cc .wc-btn:hover{background:rgba(106,74,8,.08)}
+
+.rc .wc-in{background:#d9e8f4}
+.rc .wc-top-bar{background:linear-gradient(90deg,transparent,var(--rr),transparent)}
+.rc .wc-rar,.rc .wc-name,.rc .wc-rl{color:#08253a}
+.rc .rd{background:var(--rr)}
+.rc .wc-wanted{color:#051828;border-color:#051828}
+.rc .wc-rew{color:#0e4070}
+.rc .wc-btn{color:#0e4070;border-color:rgba(14,64,112,.3)}
+.rc .wc-btn:hover{background:rgba(14,64,112,.08)}
+
+.ec .wc-in{background:#e2d4f2}
+.ec .wc-top-bar{background:linear-gradient(90deg,transparent,var(--re),transparent)}
+.ec .wc-rar,.ec .wc-name,.ec .wc-rl{color:#300848}
+.ec .rd{background:var(--re);animation:pe 2s ease-in-out infinite}
+.ec .wc-wanted{color:#1e0430;border-color:#1e0430}
+.ec .wc-rew{color:#5a1278}
+.ec .wc-btn{color:#5a1278;border-color:rgba(90,18,120,.3)}
+.ec .wc-btn:hover{background:rgba(90,18,120,.08)}
+
+.lc .wc-in{background:#f0ddc0;box-shadow:2px 4px 0 rgba(0,0,0,.6),0 16px 60px rgba(200,80,0,.2)}
+.lc .wc-top-bar{background:linear-gradient(90deg,transparent,var(--rl),transparent);animation:plb 2s ease-in-out infinite}
+.lc .wc-rar,.lc .wc-name,.lc .wc-rl{color:#4a1206}
+.lc .rd{background:var(--rl);animation:pl2 1.2s ease-in-out infinite}
+.lc .wc-wanted{color:#2e0a04;border-color:#2e0a04;border-width:3px}
+.lc .wc-rew{color:#7a2006}
+.lc .wc-btn{color:#7a2006;border-color:rgba(122,32,6,.4)}
+.lc .wc-btn:hover{background:rgba(122,32,6,.1)}
+.bh{position:absolute;width:13px;height:13px;background:#180e04;border-radius:50%;box-shadow:inset 0 0 5px rgba(0,0,0,.9),0 0 0 2px rgba(0,0,0,.2)}
+.bh1{top:9px;left:7px}.bh2{bottom:11px;right:5px}
+
+@keyframes pe{0%,100%{box-shadow:0 0 0 0 rgba(184,122,240,.5)}50%{box-shadow:0 0 0 5px rgba(184,122,240,0)}}
+@keyframes plb{0%,100%{opacity:.5}50%{opacity:1}}
+@keyframes pl2{0%,100%{box-shadow:0 0 0 0 rgba(240,128,64,.6)}50%{box-shadow:0 0 0 6px rgba(240,128,64,0)}}
+
+/* ===== HOW ===== */
+#how{padding:120px 64px;background:linear-gradient(to bottom,#0a0704,#0e0a05,#0a0704)}
+.how-grid{display:grid;grid-template-columns:repeat(4,1fr);position:relative;margin-top:60px}
+.how-grid::after{content:'';position:absolute;top:22px;left:10%;right:10%;height:1px;background:linear-gradient(90deg,transparent,rgba(200,150,10,.15),transparent)}
+.step{padding:44px 28px 28px;opacity:0;transform:translateY(30px)}
+.step-n{font-family:var(--fd);font-size:10px;color:var(--gold);width:44px;height:44px;border:1px solid rgba(200,150,10,.22);border-radius:50%;display:flex;align-items:center;justify-content:center;margin-bottom:28px;background:rgba(200,150,10,.04)}
+.step-t{font-family:var(--fh);font-size:14px;font-weight:600;color:var(--parch);letter-spacing:.08em;margin-bottom:12px}
+.step-d{font-family:var(--fb);font-size:14px;font-style:italic;color:var(--faded);line-height:1.8}
+
+/* ===== TOKEN TICKER (navbar) ===== */
+.n-ticker{display:flex;align-items:center;gap:16px;font-family:var(--fp);font-size:9px;letter-spacing:.18em;color:var(--faded);border:1px solid rgba(200,150,10,.12);padding:6px 14px;border-radius:2px;background:rgba(200,150,10,.03)}
+.n-ticker .tk-sym{color:var(--gold);font-weight:700;letter-spacing:.22em}
+.n-ticker .tk-price{color:var(--dust)}
+.n-ticker .tk-change{color:#4caf50}
+.n-ticker .tk-change.neg{color:#e53935}
+.n-ticker .tk-sep{color:rgba(200,150,10,.2)}
+.n-ticker .tk-mcap{color:var(--faded)}
+.n-ticker .tk-dot{width:5px;height:5px;background:#4caf50;border-radius:50%;animation:blink 2s ease-in-out infinite;flex-shrink:0}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+
+/* ===== TOKEN STATS SECTION ===== */
+#tokenstats{padding:80px 64px;background:linear-gradient(to bottom,#0e0a05,#0a0704);border-bottom:1px solid rgba(200,150,10,.06)}
+.ts-inner{max-width:1000px;margin:0 auto}
+.ts-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:48px;flex-wrap:wrap;gap:16px}
+.ts-title{font-family:var(--fd);font-size:clamp(28px,4vw,48px);color:var(--parch)}
+.ts-ca{font-family:var(--fp);font-size:9px;letter-spacing:.18em;color:var(--faded);display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ts-ca span{color:rgba(200,150,10,.5)}
+#ts-ca-val{color:var(--dust);cursor:pointer;transition:color .2s}
+#ts-ca-val:hover{color:var(--gold)}
+.ts-copy-btn{background:transparent;border:1px solid rgba(200,150,10,.2);color:var(--faded);font-family:var(--fp);font-size:8px;letter-spacing:.2em;padding:4px 10px;cursor:pointer;transition:all .2s;text-transform:uppercase}
+.ts-copy-btn:hover{border-color:var(--gold);color:var(--gold)}
+
+.ts-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:rgba(200,150,10,.08);border:1px solid rgba(200,150,10,.08)}
+.ts-card{background:#0a0704;padding:32px 28px;position:relative;overflow:hidden;transition:background .3s}
+.ts-card:hover{background:#0e0a05}
+.ts-card::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(200,150,10,.3),transparent);opacity:0;transition:opacity .3s}
+.ts-card:hover::before{opacity:1}
+.ts-card-label{font-family:var(--fp);font-size:8px;letter-spacing:.32em;color:var(--faded);text-transform:uppercase;margin-bottom:14px}
+.ts-card-val{font-family:var(--fd);font-size:clamp(22px,3vw,36px);color:var(--gold);line-height:1;margin-bottom:8px}
+.ts-card-sub{font-family:var(--fp);font-size:9px;letter-spacing:.15em;color:rgba(122,96,48,.5)}
+.ts-card-change{font-family:var(--fp);font-size:9px;letter-spacing:.15em;color:#4caf50;margin-top:6px}
+.ts-card-change.neg{color:#e53935}
+
+.ts-links{display:flex;gap:12px;margin-top:24px;flex-wrap:wrap}
+.ts-link{font-family:var(--fp);font-size:9px;letter-spacing:.22em;text-transform:uppercase;padding:9px 18px;border:1px solid rgba(200,150,10,.18);color:var(--faded);text-decoration:none;border-radius:2px;transition:all .3s}
+.ts-link:hover{border-color:var(--gold);color:var(--gold);background:rgba(200,150,10,.05)}
+
+.ts-loading{font-family:var(--fp);font-size:9px;letter-spacing:.22em;color:rgba(200,150,10,.3);text-transform:uppercase;animation:pulse 1.5s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:.3}50%{opacity:.8}}
+#wl{padding:140px 64px;text-align:center;background:#0a0704}
+.wl-inner{max-width:580px;margin:0 auto}
+.wl-form{display:flex;flex-direction:column;gap:0;margin-top:44px;border:1px solid rgba(200,150,10,.18);border-radius:3px;overflow:hidden}
+.wl-in{width:100%;padding:16px 22px;background:rgba(255,255,255,.025);border:none;border-bottom:1px solid rgba(200,150,10,.1);outline:none;font-family:var(--fp);font-size:11px;letter-spacing:.12em;color:var(--dust)}
+.wl-in:last-of-type{border-bottom:none}
+.wl-in::placeholder{color:var(--faded);font-style:italic}
+.wl-sub{font-family:var(--fd);font-size:11px;letter-spacing:.1em;padding:18px 30px;background:var(--gold);color:var(--ink);border:none;cursor:none;transition:background .3s;white-space:nowrap}
+.wl-sub:hover{background:var(--gold-b)}
+.wl-note{font-family:var(--fb);font-size:13px;font-style:italic;color:var(--faded);margin-top:18px}
+
+/* FOOTER */
+footer{padding:44px 64px;border-top:1px solid rgba(255,255,255,.04);display:flex;align-items:center;justify-content:space-between;background:#0a0704}
+.ft-logo{font-family:var(--fd);font-size:15px;color:var(--gold);letter-spacing:.12em}
+.ft-links{display:flex;gap:28px;list-style:none}
+.ft-links a{font-family:var(--fp);font-size:9px;letter-spacing:.22em;color:var(--faded);text-decoration:none;text-transform:uppercase;transition:color .3s}
+.ft-links a:hover{color:var(--gold)}
+.ft-copy{font-family:var(--fp);font-size:9px;letter-spacing:.1em;color:rgba(122,96,48,.4)}
+
+.orn{display:flex;align-items:center;gap:12px;justify-content:center;margin-top:20px}
+
+/* CAROUSEL */
+.cards-header{padding:120px 64px 0;background:#0a0704}
+#cards{padding:0;display:block}
+.gallery{position:relative;width:100%;height:600px;overflow:hidden;background:#0a0704}
+.cards{position:absolute;width:220px;height:320px;top:45%;left:50%;transform:translate(-50%,-50%);list-style:none}
+.cards li{position:absolute;top:0;left:0;width:220px;height:320px;border-radius:6px;overflow:hidden;cursor:none}
+.cards li .wc-in{height:100%;padding:16px 13px 18px;display:flex;flex-direction:column}
+.cards li .wc-art{flex:1;width:100%;object-fit:contain;margin-bottom:10px}
+.actions{position:absolute;bottom:30px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:14px;z-index:20}
+.actions button{font-family:var(--fp);font-size:10px;letter-spacing:.2em;text-transform:uppercase;padding:10px 22px;border:1px solid rgba(200,150,10,.3);background:rgba(200,150,10,.06);color:var(--gold);cursor:none;border-radius:3px;transition:all .3s}
+.actions button:hover{background:rgba(200,150,10,.18);border-color:var(--gold)}
+.drag-proxy{visibility:hidden;position:absolute}
+.ol{width:80px;height:1px}
+.ol-l{background:linear-gradient(90deg,transparent,#6b4a20)}
+.ol-r{background:linear-gradient(90deg,#6b4a20,transparent)}
+.os{font-family:var(--fd);font-size:12px;color:#6b4a20}
+</style>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="apple-touch-icon" href="favicon.svg">
+</head>
+<body>
+
+<div class="noise"></div>
+<div class="cur" id="cur"></div>
+<div class="cur-r" id="curR"></div>
+
+<!-- NAV -->
+<nav id="nav">
+  <a href="#" class="n-logo">GOGquest</a>
+  <ul class="n-links">
+    <li><a href="quest.html">Quest Board</a></li>
+    <li><a href="#cards">The Board</a></li>
+    <li><a href="#how">How It Works</a></li>
+    <li><a href="docs.html">Docs</a></li>
+    <li><a href="https://t.me/gogquest" target="_blank">Telegram</a></li>
+    <li><a href="https://x.com/GOGquest" target="_blank">X</a></li>
+  </ul>
+  <div style="display:flex;align-items:center;gap:12px">
+    <div class="n-ticker" id="nav-ticker">
+      <span class="tk-dot"></span>
+      <span class="tk-sym">$GOG</span>
+      <span class="tk-sep">·</span>
+      <span class="tk-price" id="nt-price">—</span>
+      <span class="tk-sep">·</span>
+      <span class="tk-change" id="nt-change">—</span>
+      <span class="tk-sep">·</span>
+      <span class="tk-mcap" id="nt-mcap">MCap —</span>
+    </div>
+    <a href="#wl" class="n-cta">Enter Guild</a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="hero-bg" id="hbg"></div>
+  <div class="hero-fog"></div>
+  <div class="hero-fog2"></div>
+
+  <div class="hero-corvus" id="hcorv">
+    <div class="hero-corvus-glow"></div>
+    <img src="assets/corvus-fullbody.png" alt="Corvus" id="corvimg" onerror="this.style.opacity='.15'">
+  </div>
+
+  <div class="hero-stamp" id="hstamp"><span>WANTED</span></div>
+
+  <div class="hero-text">
+    <p class="hero-eyebrow" id="hey">Bounty Hunting · Solana</p>
+    <h1 class="hero-h1" id="hh1">
+      <span class="line"><span class="word w-gold" id="wg">GOLD</span></span>
+      <span class="line"><span class="word w-or" id="wo">OR</span></span>
+      <span class="line"><span class="word w-grave" id="wgr">GRAVE.</span></span>
+    </h1>
+    <p class="hero-sub" id="hsub">"Corvus always collects."</p>
+    <div class="hero-btns" id="hbtns">
+      <a href="#wl" class="btn-prim">Join the Hunt</a>
+      <a href="#cards" class="btn-sec">View Cards</a>
+    </div>
+  </div>
+
+  <div class="hero-scroll" id="hscroll">
+    <div class="hs-line"></div>
+    <span class="hs-text">Scroll</span>
+  </div>
+</section>
+
+<!-- MARQUEE -->
+<div id="marq">
+  <div class="marq-wrap">
+    <div class="marq-track">
+      <span class="mi"><span class="md"></span>Gold or Grave</span>
+      <span class="mi"><span class="md"></span>Post a Bounty</span>
+      <span class="mi"><span class="md"></span>Claim Your Card</span>
+      <span class="mi"><span class="md"></span>Corvus Watches</span>
+      <span class="mi"><span class="md"></span>Earn on Solana</span>
+      <span class="mi"><span class="md"></span>Every Quest is Final</span>
+      <span class="mi"><span class="md"></span>Hunt or Be Hunted</span>
+      <span class="mi"><span class="md"></span>Gold or Grave</span>
+      <span class="mi"><span class="md"></span>Post a Bounty</span>
+      <span class="mi"><span class="md"></span>Claim Your Card</span>
+      <span class="mi"><span class="md"></span>Corvus Watches</span>
+      <span class="mi"><span class="md"></span>Earn on Solana</span>
+      <span class="mi"><span class="md"></span>Every Quest is Final</span>
+      <span class="mi"><span class="md"></span>Hunt or Be Hunted</span>
+    </div>
+  </div>
+</div>
+
+<!-- TOKEN STATS -->
+<section id="tokenstats">
+  <div class="ts-inner">
+    <div class="ts-header">
+      <div class="ts-title">$GOG Token</div>
+      <div class="ts-ca">
+        <span>CA</span>
+        <span id="ts-ca-val" onclick="copyCA()" title="Click to copy">TBA — launches on pump.fun</span>
+        <button class="ts-copy-btn" onclick="copyCA()" id="ts-copy-btn">Copy</button>
+      </div>
+    </div>
+
+    <div class="ts-grid">
+      <div class="ts-card">
+        <div class="ts-card-label">Price</div>
+        <div class="ts-card-val" id="ts-price"><span class="ts-loading">Loading</span></div>
+        <div class="ts-card-change" id="ts-price-change"></div>
+      </div>
+      <div class="ts-card">
+        <div class="ts-card-label">Market Cap</div>
+        <div class="ts-card-val" id="ts-mcap"><span class="ts-loading">Loading</span></div>
+        <div class="ts-card-sub">Fully Diluted</div>
+      </div>
+      <div class="ts-card">
+        <div class="ts-card-label">24h Volume</div>
+        <div class="ts-card-val" id="ts-vol"><span class="ts-loading">Loading</span></div>
+        <div class="ts-card-sub">USD</div>
+      </div>
+      <div class="ts-card">
+        <div class="ts-card-label">Holders</div>
+        <div class="ts-card-val" id="ts-holders"><span class="ts-loading">Loading</span></div>
+        <div class="ts-card-sub">Unique wallets</div>
+      </div>
+    </div>
+
+    <div class="ts-links">
+      <a href="https://pump.fun" target="_blank" class="ts-link">pump.fun ↗</a>
+      <a href="https://dexscreener.com" target="_blank" class="ts-link" id="ts-dex-link">DexScreener ↗</a>
+      <a href="https://birdeye.so" target="_blank" class="ts-link" id="ts-bird-link">Birdeye ↗</a>
+      <a href="docs.html" class="ts-link">Docs ↗</a>
+    </div>
+  </div>
+</section>
+
+<!-- CARDS -->
+<section id="cards">
+  <div class="cards-header">
+    <span class="sec-ey">The Wanted Board</span>
+    <h2 class="sec-h2"><span id="sh2a">Every Quest</span><span id="sh2b">is a Card.</span></h2>
+  </div>
+  <div class="gallery">
+    <ul class="cards">
+      <li class="cc">
+        <div class="wc-in">
+          <div class="wc-tex"></div><div class="wc-top-bar"></div>
+          <div class="wc-rar"><span class="rd"></span>Common<span class="rd"></span></div>
+          <div class="wc-wanted">WANTED</div>
+          <img src="assets/cards/common.png" alt="Common" class="wc-art" onerror="this.style.display='none'">
+          <div class="wc-name">Translate the<br>Merchant's Log</div>
+          <div class="wc-div"></div>
+          <div class="wc-rl">Reward</div>
+          <div class="wc-rew">0.5 SOL</div>
+          <button class="wc-btn">Claim Quest</button>
+        </div>
+      </li>
+      <li class="rc">
+        <div class="wc-in">
+          <div class="wc-tex"></div><div class="wc-top-bar"></div>
+          <div class="wc-rar"><span class="rd"></span>Rare<span class="rd"></span></div>
+          <div class="wc-wanted">WANTED</div>
+          <img src="assets/cards/rare.png" alt="Rare" class="wc-art" onerror="this.style.display='none'">
+          <div class="wc-name">Audit the Rune<br>Bridge Contract</div>
+          <div class="wc-div"></div>
+          <div class="wc-rl">Reward</div>
+          <div class="wc-rew">2 SOL</div>
+          <button class="wc-btn">Claim Quest</button>
+        </div>
+      </li>
+      <li class="ec">
+        <div class="wc-in">
+          <div class="wc-tex"></div><div class="wc-top-bar"></div>
+          <div class="wc-rar"><span class="rd"></span>Epic<span class="rd"></span></div>
+          <div class="wc-wanted">WANTED</div>
+          <img src="assets/cards/epic.png" alt="Epic" class="wc-art" onerror="this.style.display='none'">
+          <div class="wc-name">Defeat the<br>Shadow Protocol</div>
+          <div class="wc-div"></div>
+          <div class="wc-rl">Reward</div>
+          <div class="wc-rew">8 SOL</div>
+          <button class="wc-btn">Claim Quest</button>
+        </div>
+      </li>
+      <li class="lc">
+        <div class="wc-in">
+          <div class="wc-tex"></div><div class="wc-top-bar"></div>
+          <div class="bh bh1"></div><div class="bh bh2"></div>
+          <div class="wc-rar"><span class="rd"></span>Legendary<span class="rd"></span></div>
+          <div class="wc-wanted">WANTED</div>
+          <img src="assets/cards/legendary.png" alt="Legendary" class="wc-art" onerror="this.style.display='none'">
+          <div class="wc-name">Build the<br>Guild Oracle</div>
+          <div class="wc-div"></div>
+          <div class="wc-rl">Reward</div>
+          <div class="wc-rew">15 SOL</div>
+          <button class="wc-btn">Claim Quest</button>
+        </div>
+      </li>
+      <li class="cc">
+        <div class="wc-in">
+          <div class="wc-tex"></div><div class="wc-top-bar"></div>
+          <div class="wc-rar"><span class="rd"></span>Common<span class="rd"></span></div>
+          <div class="wc-wanted">WANTED</div>
+          <img src="assets/cards/common.png" alt="Common" class="wc-art" onerror="this.style.display='none'">
+          <div class="wc-name">Write the Guild<br>Newsletter</div>
+          <div class="wc-div"></div>
+          <div class="wc-rl">Reward</div>
+          <div class="wc-rew">0.3 SOL</div>
+          <button class="wc-btn">Claim Quest</button>
+        </div>
+      </li>
+      <li class="rc">
+        <div class="wc-in">
+          <div class="wc-tex"></div><div class="wc-top-bar"></div>
+          <div class="wc-rar"><span class="rd"></span>Rare<span class="rd"></span></div>
+          <div class="wc-wanted">WANTED</div>
+          <img src="assets/cards/rare.png" alt="Rare" class="wc-art" onerror="this.style.display='none'">
+          <div class="wc-name">Design the<br>Token Dashboard</div>
+          <div class="wc-div"></div>
+          <div class="wc-rl">Reward</div>
+          <div class="wc-rew">3 SOL</div>
+          <button class="wc-btn">Claim Quest</button>
+        </div>
+      </li>
+      <li class="ec">
+        <div class="wc-in">
+          <div class="wc-tex"></div><div class="wc-top-bar"></div>
+          <div class="wc-rar"><span class="rd"></span>Epic<span class="rd"></span></div>
+          <div class="wc-wanted">WANTED</div>
+          <img src="assets/cards/epic.png" alt="Epic" class="wc-art" onerror="this.style.display='none'">
+          <div class="wc-name">Build Staking<br>Smart Contract</div>
+          <div class="wc-div"></div>
+          <div class="wc-rl">Reward</div>
+          <div class="wc-rew">10 SOL</div>
+          <button class="wc-btn">Claim Quest</button>
+        </div>
+      </li>
+    </ul>
+    <div class="actions">
+      <button class="prev">&#8592; Prev</button>
+      <button class="next">Next &#8594;</button>
+    </div>
+  </div>
+  <div class="drag-proxy"></div>
+</section>
+
+<!-- HOW -->
+<section id="how">
+  <span class="sec-ey">The Code of the Guild</span>
+  <h2 class="sec-h2"><span id="sh3a">How the Hunt</span><span id="sh3b">Works.</span></h2>
+  <div class="how-grid">
+    <div class="step">
+      <div class="step-n">I</div>
+      <div class="step-t">Post the Quest</div>
+      <div class="step-d">Describe your goal. Lock bounty in SOL escrow. Your wanted poster is born.</div>
+    </div>
+    <div class="step">
+      <div class="step-n">II</div>
+      <div class="step-t">AI Breaks It Down</div>
+      <div class="step-d">Corvus analyzes the quest. Subtasks generated. Rarity assigned automatically.</div>
+    </div>
+    <div class="step">
+      <div class="step-n">III</div>
+      <div class="step-t">Hunters Claim It</div>
+      <div class="step-d">Browse the board. Claim a quest. Complete the work on your own terms.</div>
+    </div>
+    <div class="step">
+      <div class="step-n">IV</div>
+      <div class="step-t">Gold or Grave</div>
+      <div class="step-d">AI judge evaluates. Pass — get paid, mint your NFT card. Fail — the grave awaits.</div>
+    </div>
+  </div>
+</section>
+
+<!-- WAITLIST -->
+<section id="wl">
+  <div class="wl-inner">
+    <span class="sec-ey">Early Access</span>
+    <h2 class="sec-h2" style="font-family:var(--fd);font-size:clamp(36px,5vw,64px);color:var(--parch);line-height:1.0;margin-bottom:10px;overflow:hidden">
+      <span id="sh4a" style="display:block;transform:translateY(100%);opacity:0">Join the Hunt.</span>
+    </h2>
+    <p style="font-family:var(--fb);font-size:16px;font-style:italic;color:var(--faded)">First hunters get legendary status. Limited spots.</p>
+    <div class="orn"><div class="ol ol-l"></div><span class="os">✦</span><div class="ol ol-r"></div></div>
+    <div class="wl-counter-wrap">
+      <span class="wl-counter-num" data-gog-counter>—</span>
+      <span class="wl-counter-label">hunters registered</span>
+    </div>
+    <form class="wl-form" id="gog-waitlist-form" autocomplete="off">
+      <input type="text" name="wallet" class="wl-in" placeholder="Solana wallet address *" required spellcheck="false">
+      <input type="text" name="x_handle" class="wl-in" placeholder="@X handle (optional)" spellcheck="false">
+      <input type="email" name="email" class="wl-in" placeholder="Email (optional)">
+      <button type="submit" class="wl-sub">Enter the Guild</button>
+    </form>
+    <div id="gog-waitlist-msg" class="wl-note"></div>
+    <p class="wl-note" style="margin-top:8px">No spam. Just bounties. Corvus watches over the list.</p>
+  </div>
+</section>
+
+<footer>
+  <div class="ft-logo">GOGquest</div>
+  <ul class="ft-links">
+    <li><a href="https://x.com/GOGquest" target="_blank">X / Twitter</a></li>
+    <li><a href="https://t.me/gogquest" target="_blank">Telegram</a></li>
+    <li><a href="https://github.com/gogquest" target="_blank">GitHub</a></li>
+  </ul>
+  <span class="ft-copy">© 2025 GOGquest · Gold or Grave</span>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/Draggable.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/lenis/1.0.42/lenis.min.js"></script>
+<script src="waitlist.js"></script>
+<script>
+gsap.registerPlugin(ScrollTrigger, Draggable);
+
+// Lenis
+if(typeof Lenis !== "undefined"){
+  const lenis = new Lenis({duration:1.6,easing:t=>Math.min(1,1.001-Math.pow(2,-10*t))});
+  function raf(t){lenis.raf(t);requestAnimationFrame(raf);}
+  requestAnimationFrame(raf);
+}
+
+// Cursor
+const cur = document.getElementById("cur");
+const curR = document.getElementById("curR");
+let mx=0,my=0,rx=0,ry=0;
+document.addEventListener("mousemove",e=>{mx=e.clientX;my=e.clientY;gsap.to(cur,{x:mx,y:my,duration:.08,ease:"none"});});
+(function animR(){rx+=(mx-rx)*.1;ry+=(my-ry)*.1;curR.style.left=rx+"px";curR.style.top=ry+"px";requestAnimationFrame(animR);})();
+document.querySelectorAll("a,button,.wc").forEach(el=>{
+  el.addEventListener("mouseenter",()=>{gsap.to(cur,{scale:3,duration:.3});gsap.to(curR,{scale:1.6,opacity:.4,duration:.3});});
+  el.addEventListener("mouseleave",()=>{gsap.to(cur,{scale:1,duration:.3});gsap.to(curR,{scale:1,opacity:1,duration:.3});});
+});
+
+// Set initial states FIRST
+gsap.set("#hcorv",{opacity:0,x:60});
+gsap.set("#hey",{opacity:0,y:10});
+gsap.set("#wg,#wo,#wgr",{opacity:0,y:"110%"});
+gsap.set("#hsub",{opacity:0,y:16});
+gsap.set("#hbtns",{opacity:0,y:16});
+gsap.set("#hstamp",{opacity:0});
+gsap.set("#hscroll",{opacity:0});
+
+// Nav
+gsap.to("#nav",{opacity:1,duration:1,delay:.3,ease:"power2.out"});
+
+// Hero entrance
+const tl = gsap.timeline({delay:.5});
+tl.to("#hey",{opacity:1,y:0,duration:.7,ease:"power3.out"})
+  .to("#wg",{opacity:1,y:"0%",duration:1,ease:"power4.out"},"-=.2")
+  .to("#wo",{opacity:1,y:"0%",duration:.8,ease:"power4.out"},"-=.6")
+  .to("#wgr",{opacity:1,y:"0%",duration:1,ease:"power4.out"},"-=.6")
+  .to("#hsub",{opacity:1,y:0,duration:.8,ease:"power3.out"},"-=.4")
+  .to("#hbtns",{opacity:1,y:0,duration:.8,ease:"power3.out"},"-=.5")
+  .to("#hcorv",{opacity:1,x:0,duration:1.4,ease:"power3.out"},.3)
+  .to("#hstamp",{opacity:1,duration:.5,ease:"back.out(2)"},"-=.4")
+  .to("#hscroll",{opacity:1,duration:.6},"-=.3");
+
+// Corvus float
+gsap.to('#corvimg', { y: -16, duration: 4, ease: 'sine.inOut', yoyo: true, repeat: -1 });
+
+// Hero parallax
+gsap.to('#hbg', {
+  yPercent: 20, ease: 'none',
+  scrollTrigger: { trigger: '#hero', start: 'top top', end: 'bottom top', scrub: true }
+});
+gsap.to('#hcorv', {
+  yPercent: 8, ease: 'none',
+  scrollTrigger: { trigger: '#hero', start: 'top top', end: 'bottom top', scrub: true }
+});
+
+// Section headings — SplitText style
+function revealHeading(id, trigger) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  gsap.to(el, {
+    y: '0%', opacity: 1, duration: 1,
+    ease: 'power4.out',
+    scrollTrigger: { trigger: trigger || el, start: 'top 82%' }
+  });
+}
+revealHeading('sh2a', '#cards');
+revealHeading('sh2b', '#cards');
+revealHeading('sh3a', '#how');
+revealHeading('sh3b', '#how');
+revealHeading('sh4a', '#wl');
+
+// CAROUSEL
+let iteration = 0;
+gsap.set('.cards li', {xPercent: 400, opacity: 0, scale: 0});
+const spacing = 0.1,
+  snapTime = gsap.utils.snap(spacing),
+  cardItems = gsap.utils.toArray('.cards li'),
+  animateFunc = element => {
+    const tl = gsap.timeline();
+    tl.fromTo(element, {scale:0,opacity:0}, {scale:1,opacity:1,zIndex:100,duration:0.5,yoyo:true,repeat:1,ease:"power1.in",immediateRender:false})
+      .fromTo(element, {xPercent:400}, {xPercent:-400,duration:1,ease:"none",immediateRender:false}, 0);
+    return tl;
+  },
+  seamlessLoop = buildSeamlessLoop(cardItems, spacing, animateFunc),
+  playhead = {offset: 0},
+  wrapTime = gsap.utils.wrap(0, seamlessLoop.duration()),
+  scrub = gsap.to(playhead, {
+    offset: 0,
+    onUpdate() { seamlessLoop.time(wrapTime(playhead.offset)); },
+    duration: 0.5, ease: "power3", paused: true
+  }),
+  cardIndex = 0,
+  totalCards = cardItems.length;
+
+function scrollToOffset(offset) {
+  scrub.vars.offset = offset;
+  scrub.invalidate().restart();
+}
+
+document.querySelector(".next").addEventListener("click", () => scrollToOffset(scrub.vars.offset + spacing));
+document.querySelector(".prev").addEventListener("click", () => scrollToOffset(scrub.vars.offset - spacing));
+
+Draggable.create(".drag-proxy", {
+  type: "x", trigger: ".cards",
+  onPress() { this.startOffset = scrub.vars.offset; },
+  onDrag() { scrub.vars.offset = this.startOffset + (this.startX - this.x) * 0.001; scrub.invalidate().restart(); },
+  onDragEnd() { scrollToOffset(scrub.vars.offset); }
+});
+
+function buildSeamlessLoop(items, spacing, animateFunc) {
+  let overlap = Math.ceil(1 / spacing),
+    startTime = items.length * spacing + 0.5,
+    loopTime = (items.length + overlap) * spacing + 1,
+    rawSequence = gsap.timeline({paused: true}),
+    seamlessLoop = gsap.timeline({paused:true,repeat:-1,onRepeat(){this._time===this._dur&&(this._tTime+=this._dur-0.01)}}),
+    l = items.length + overlap * 2, time, i, index;
+  for (i = 0; i < l; i++) {
+    index = i % items.length;
+    time = i * spacing;
+    rawSequence.add(animateFunc(items[index]), time);
+    i <= items.length && seamlessLoop.add("label"+i, time);
+  }
+  rawSequence.time(startTime);
+  seamlessLoop.to(rawSequence, {time:loopTime,duration:loopTime-startTime,ease:"none"})
+    .fromTo(rawSequence, {time:overlap*spacing+1}, {time:startTime,duration:startTime-(overlap*spacing+1),immediateRender:false,ease:"none"});
+  return seamlessLoop;
+}
+
+// Steps reveal
+gsap.to('.step', {
+  y: 0, opacity: 1, duration: 0.8, stagger: 0.12, ease: 'power3.out',
+  scrollTrigger: { trigger: '.how-grid', start: 'top 75%' }
+});
+
+// ── Token CA ────────────────────────────────────────────────────────────────
+const GOG_CA = 'TBA'; // Ganti dengan CA setelah pump.fun launch
+const DEXSCREENER_API = `https://api.dexscreener.com/latest/dex/tokens/${GOG_CA}`;
+
+function formatUSD(n) {
+  if (!n) return '—';
+  if (n >= 1e9) return '$' + (n/1e9).toFixed(2) + 'B';
+  if (n >= 1e6) return '$' + (n/1e6).toFixed(2) + 'M';
+  if (n >= 1e3) return '$' + (n/1e3).toFixed(1) + 'K';
+  return '$' + n.toFixed(6);
+}
+
+function formatNum(n) {
+  if (!n) return '—';
+  return n.toLocaleString();
+}
+
+async function fetchTokenData() {
+  if (GOG_CA === 'TBA') {
+    // Pre-launch placeholder
+    document.getElementById('ts-price').textContent = 'TBA';
+    document.getElementById('ts-mcap').textContent = 'TBA';
+    document.getElementById('ts-vol').textContent = 'TBA';
+    document.getElementById('ts-holders').textContent = 'TBA';
+    document.getElementById('nt-price').textContent = 'Not launched';
+    document.getElementById('nt-change').textContent = '';
+    document.getElementById('nt-mcap').textContent = '';
+    return;
+  }
+
+  try {
+    const res  = await fetch(DEXSCREENER_API);
+    const data = await res.json();
+    const pair = data?.pairs?.[0];
+    if (!pair) return;
+
+    const price    = parseFloat(pair.priceUsd);
+    const mcap     = pair.fdv;
+    const vol      = pair.volume?.h24;
+    const change   = pair.priceChange?.h24;
+    const holders  = pair.info?.holders;
+
+    // Stats section
+    document.getElementById('ts-price').textContent    = formatUSD(price);
+    document.getElementById('ts-mcap').textContent     = formatUSD(mcap);
+    document.getElementById('ts-vol').textContent      = formatUSD(vol);
+    document.getElementById('ts-holders').textContent  = formatNum(holders);
+
+    const changeEl = document.getElementById('ts-price-change');
+    if (change !== undefined) {
+      const sign = change >= 0 ? '+' : '';
+      changeEl.textContent = `${sign}${change.toFixed(2)}% (24h)`;
+      changeEl.className = 'ts-card-change' + (change < 0 ? ' neg' : '');
+    }
+
+    // Navbar ticker
+    document.getElementById('nt-price').textContent  = formatUSD(price);
+    const ntChange = document.getElementById('nt-change');
+    if (change !== undefined) {
+      const sign = change >= 0 ? '+' : '';
+      ntChange.textContent = `${sign}${change.toFixed(2)}%`;
+      ntChange.className = 'tk-change' + (change < 0 ? ' neg' : '');
+    }
+    document.getElementById('nt-mcap').textContent = 'MCap ' + formatUSD(mcap);
+
+    // Update dex links with CA
+    document.getElementById('ts-dex-link').href  = `https://dexscreener.com/solana/${GOG_CA}`;
+    document.getElementById('ts-bird-link').href = `https://birdeye.so/token/${GOG_CA}`;
+
+    // Dynamic tab title
+    document.title = `$GOG ${formatUSD(price)} · GOGquest`;
+
+  } catch(e) {
+    console.warn('Token fetch failed:', e);
+  }
+}
+
+// Fetch on load, refresh every 30s
+fetchTokenData();
+setInterval(fetchTokenData, 30000);
+
+// Copy CA
+function copyCA() {
+  if (GOG_CA === 'TBA') return;
+  navigator.clipboard.writeText(GOG_CA).then(() => {
+    const btn = document.getElementById('ts-copy-btn');
+    const orig = btn.textContent;
+    btn.textContent = 'Copied ✓';
+    setTimeout(() => btn.textContent = orig, 2000);
+  });
+}
+
+// Waitlist handled by waitlist.js
+</script>
+</body>
+</html>

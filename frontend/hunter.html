@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hunter Profile — GOGquest</title>
+<meta name="description" content="GOGquest hunter profile — quest history, verdicts, and guild rank.">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rye&family=Cinzel:wght@400;600;700&family=Special+Elite&family=Crimson+Pro:ital,wght@0,300;0,400;0,600;1,300;1,400&display=swap" rel="stylesheet">
+<style>
+:root{
+  --gold:#c8960a;--gold-b:#f0c84a;
+  --parch:#e8d4a0;--bg:#0a0704;--surface:#0e0a05;
+  --border:rgba(200,150,10,.12);--dust:#d4bf8a;--faded:#7a6030;
+  --fd:'Rye',cursive;--fh:'Cinzel',serif;--fp:'Special Elite',cursive;--fb:'Crimson Pro',serif;
+  --green:#4caf50;--red:#c0392b;--blue:#6ab0f0;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--dust);font-family:var(--fb);min-height:100vh;font-size:15px}
+.noise{position:fixed;inset:0;pointer-events:none;z-index:300;opacity:.12;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.05'/%3E%3C/svg%3E")}
+
+/* TOPBAR */
+.topbar{position:sticky;top:0;z-index:200;height:56px;background:rgba(10,7,4,.95);border-bottom:1px solid var(--border);backdrop-filter:blur(12px);display:flex;align-items:center;justify-content:space-between;padding:0 40px}
+.tb-logo{font-family:var(--fd);font-size:14px;color:var(--gold-b);letter-spacing:.1em;text-decoration:none}
+.tb-right{display:flex;align-items:center;gap:14px}
+.tb-link{font-family:var(--fp);font-size:9px;letter-spacing:.2em;color:var(--faded);text-decoration:none;text-transform:uppercase;border:1px solid var(--border);padding:7px 14px;transition:all .2s}
+.tb-link:hover{border-color:var(--gold);color:var(--gold)}
+
+/* SEARCH BAR */
+.search-wrap{padding:48px 40px 0;max-width:800px;margin:0 auto}
+.search-form{display:flex;gap:0;border:1px solid var(--border)}
+.search-form input{flex:1;background:rgba(255,255,255,.03);border:none;outline:none;font-family:var(--fp);font-size:11px;letter-spacing:.14em;color:var(--dust);padding:14px 20px}
+.search-form input::placeholder{color:var(--faded);font-style:italic}
+.search-form button{font-family:var(--fp);font-size:10px;letter-spacing:.2em;text-transform:uppercase;padding:14px 24px;background:var(--gold);color:var(--ink,#1a0e04);border:none;cursor:pointer;transition:opacity .2s;white-space:nowrap}
+.search-form button:hover{opacity:.85}
+
+/* PROFILE WRAP */
+.profile-wrap{max-width:900px;margin:0 auto;padding:48px 40px 80px}
+
+/* LOADING / ERROR */
+.state-msg{text-align:center;padding:80px 20px;font-family:var(--fb);font-style:italic;color:var(--faded);font-size:16px}
+
+/* PROFILE HEADER */
+.profile-header{display:flex;gap:32px;align-items:flex-start;margin-bottom:40px;padding-bottom:32px;border-bottom:1px solid var(--border);flex-wrap:wrap}
+.profile-avatar{width:80px;height:80px;border:1px solid rgba(200,150,10,.2);background:rgba(200,150,10,.04);display:flex;align-items:center;justify-content:center;flex-shrink:0;position:relative}
+.avatar-letter{font-family:var(--fd);font-size:36px;color:var(--gold)}
+.rank-badge{position:absolute;bottom:-8px;left:50%;transform:translateX(-50%);font-family:var(--fp);font-size:7px;letter-spacing:.2em;text-transform:uppercase;padding:2px 8px;border-radius:2px;white-space:nowrap}
+.rank-novice{background:rgba(200,150,10,.1);color:#a07820;border:1px solid rgba(200,150,10,.2)}
+.rank-hunter{background:rgba(106,176,240,.08);color:var(--blue);border:1px solid rgba(106,176,240,.2)}
+.rank-veteran{background:rgba(184,122,240,.08);color:#b87af0;border:1px solid rgba(184,122,240,.2)}
+.rank-legend{background:rgba(240,128,64,.08);color:#f08040;border:1px solid rgba(240,128,64,.2)}
+
+.profile-info{flex:1;min-width:0}
+.profile-wallet{font-family:var(--fp);font-size:11px;letter-spacing:.14em;color:var(--faded);word-break:break-all;margin-bottom:8px}
+.profile-title{font-family:var(--fd);font-size:clamp(18px,3vw,28px);color:var(--parch);margin-bottom:4px}
+.profile-sub{font-family:var(--fb);font-style:italic;font-size:13px;color:var(--faded)}
+
+/* STATS GRID */
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:1px;background:rgba(200,150,10,.06);border:1px solid rgba(200,150,10,.06);margin-bottom:40px}
+.stat-card{background:var(--bg);padding:20px 18px;text-align:center}
+.stat-val{font-family:var(--fd);font-size:28px;color:var(--gold);line-height:1}
+.stat-lbl{font-family:var(--fp);font-size:8px;letter-spacing:.28em;color:var(--faded);text-transform:uppercase;margin-top:6px}
+.stat-card.gold-stat .stat-val{color:#f0c84a}
+.stat-card.grave-stat .stat-val{color:#e07060}
+
+/* WIN RATE BAR */
+.wr-wrap{margin-bottom:40px}
+.wr-title{font-family:var(--fp);font-size:9px;letter-spacing:.28em;color:var(--faded);text-transform:uppercase;margin-bottom:10px}
+.wr-bar-bg{height:6px;background:rgba(200,150,10,.07);border-radius:3px;overflow:hidden}
+.wr-bar-fill{height:100%;background:linear-gradient(90deg,#4caf50,#a5d6a7);border-radius:3px;transition:width 1s ease}
+.wr-labels{display:flex;justify-content:space-between;margin-top:6px}
+.wr-labels span{font-family:var(--fp);font-size:8px;letter-spacing:.18em;color:var(--faded)}
+.wr-labels .wr-pct{color:var(--gold)}
+
+/* SECTION TITLE */
+.sec-title{font-family:var(--fd);font-size:18px;color:var(--parch);margin-bottom:6px}
+.sec-sub{font-family:var(--fb);font-style:italic;font-size:13px;color:var(--faded);margin-bottom:20px}
+
+/* QUEST HISTORY */
+.history-list{display:flex;flex-direction:column;gap:2px;margin-bottom:40px}
+.history-card{background:var(--surface);border:1px solid var(--border);padding:20px 24px;display:flex;gap:20px;align-items:flex-start;transition:background .2s}
+.history-card:hover{background:#0f0b06}
+.hc-verdict{width:52px;height:52px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-family:var(--fd);font-size:10px;letter-spacing:.1em;border-radius:2px}
+.hc-gold{background:rgba(200,150,10,.1);color:var(--gold);border:1px solid rgba(200,150,10,.2)}
+.hc-grave{background:rgba(192,57,43,.08);color:#e07060;border:1px solid rgba(192,57,43,.2)}
+.hc-pending{background:rgba(100,100,100,.08);color:#666;border:1px solid #1e1e1e}
+.hc-body{flex:1;min-width:0}
+.hc-title{font-family:var(--fh);font-size:14px;font-weight:600;color:var(--dust);letter-spacing:.06em;margin-bottom:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hc-meta{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:6px}
+.hc-meta span{font-family:var(--fp);font-size:8px;letter-spacing:.18em;color:var(--faded);text-transform:uppercase}
+.hc-meta .hc-sol{color:var(--gold)}
+.hc-note{font-family:var(--fb);font-style:italic;font-size:12px;color:var(--faded);line-height:1.6}
+.hc-rarity{font-family:var(--fp);font-size:7px;letter-spacing:.2em;text-transform:uppercase;padding:2px 7px;border-radius:2px;flex-shrink:0}
+.r-common{background:rgba(200,150,10,.1);color:#c8a030}
+.r-rare{background:rgba(106,176,240,.08);color:var(--blue)}
+.r-epic{background:rgba(184,122,240,.08);color:#b87af0}
+.r-legendary{background:rgba(240,128,64,.08);color:#f08040}
+
+/* CARDS SECTION */
+.cards-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:2px;margin-bottom:40px}
+.nft-card{background:var(--surface);border:1px solid var(--border);padding:20px 16px;text-align:center;transition:all .25s}
+.nft-card:hover{border-color:rgba(200,150,10,.3);background:#0f0b06}
+.nft-card .nc-id{font-family:var(--fp);font-size:8px;letter-spacing:.2em;color:var(--faded);margin-bottom:10px;text-transform:uppercase}
+.nft-card .nc-icon{font-family:var(--fd);font-size:32px;color:var(--gold);margin-bottom:10px}
+.nft-card .nc-title{font-family:var(--fh);font-size:11px;font-weight:600;color:var(--dust);letter-spacing:.06em;margin-bottom:8px;line-height:1.4}
+.nft-card .nc-sol{font-family:var(--fd);font-size:14px;color:var(--gold)}
+
+/* EMPTY STATE */
+.empty{text-align:center;padding:40px;font-family:var(--fb);font-style:italic;color:var(--faded);border:1px solid var(--border)}
+
+@media(max-width:600px){
+  .topbar{padding:0 20px}
+  .profile-wrap,.search-wrap{padding-left:20px;padding-right:20px}
+  .profile-header{gap:20px}
+}
+</style>
+</head>
+<body>
+<div class="noise"></div>
+
+<div class="topbar">
+  <a href="index.html" class="tb-logo">GOGquest</a>
+  <div class="tb-right">
+    <a href="quest.html" class="tb-link">Quest Board</a>
+    <a href="index.html" class="tb-link">← Home</a>
+  </div>
+</div>
+
+<!-- SEARCH -->
+<div class="search-wrap">
+  <form class="search-form" onsubmit="searchHunter(event)">
+    <input type="text" id="wallet-input" placeholder="Enter Solana wallet address to view hunter profile..." spellcheck="false">
+    <button type="submit">View Hunter</button>
+  </form>
+</div>
+
+<!-- PROFILE -->
+<div class="profile-wrap">
+  <div id="profile-state" class="state-msg">Enter a wallet address to look up a hunter.</div>
+  <div id="profile-content" style="display:none"></div>
+</div>
+
+<script>
+const SB_URL = 'https://nltmbfdxzljysxdtiowp.supabase.co';
+const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5sdG1iZmR4emxqeXN4ZHRpb3dwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzc0NDE5ODIsImV4cCI6MjA5MzAxNzk4Mn0.6g4p-Y-I58UmW1feu4-8jzTf6xSatm5t3ZtBn7jfcP8';
+
+const hdrs = { 'apikey': SB_KEY, 'Authorization': `Bearer ${SB_KEY}` };
+
+async function sbGet(path) {
+  const r = await fetch(`${SB_URL}/rest/v1/${path}`, { headers: hdrs });
+  if (!r.ok) throw new Error(r.status);
+  return r.json();
+}
+
+// Load wallet from URL param on page load
+window.addEventListener('DOMContentLoaded', () => {
+  const params = new URLSearchParams(window.location.search);
+  const w = params.get('wallet');
+  if (w) {
+    document.getElementById('wallet-input').value = w;
+    loadProfile(w);
+  }
+});
+
+function searchHunter(e) {
+  e.preventDefault();
+  const w = document.getElementById('wallet-input').value.trim();
+  if (!w) return;
+  // Update URL without reload
+  history.pushState({}, '', `hunter.html?wallet=${encodeURIComponent(w)}`);
+  loadProfile(w);
+}
+
+async function loadProfile(wallet) {
+  const state   = document.getElementById('profile-state');
+  const content = document.getElementById('profile-content');
+  content.style.display = 'none';
+  state.style.display   = 'block';
+  state.textContent     = 'Corvus is searching the records...';
+
+  // Basic validation
+  if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(wallet)) {
+    state.textContent = 'Invalid Solana wallet address.';
+    return;
+  }
+
+  try {
+    const [submissions, postedQuests] = await Promise.all([
+      sbGet(`submissions?hunter_wallet=eq.${wallet}&select=*,quests(*)&order=submitted_at.desc`),
+      sbGet(`quests?poster_wallet=eq.${wallet}&select=*&order=created_at.desc`),
+    ]);
+
+    renderProfile(wallet, submissions, postedQuests);
+    state.style.display   = 'none';
+    content.style.display = 'block';
+
+  } catch(e) {
+    state.textContent = 'Failed to load profile. Try again.';
+  }
+}
+
+function renderProfile(wallet, submissions, postedQuests) {
+  const content = document.getElementById('profile-content');
+
+  const gold    = submissions.filter(s => s.verdict === 'gold');
+  const grave   = submissions.filter(s => s.verdict === 'grave');
+  const pending = submissions.filter(s => s.verdict === 'pending');
+  const total   = submissions.length;
+  const winRate = total > 0 ? Math.round((gold.length / total) * 100) : 0;
+  const totalEarned = gold.reduce((sum, s) => sum + (s.quests?.reward_sol || 0), 0);
+
+  // Rank
+  const rank = getRank(gold.length, winRate);
+  const short = wallet.slice(0,6) + '...' + wallet.slice(-4);
+
+  // History HTML
+  const historyHTML = submissions.length ? submissions.map(s => {
+    const q = s.quests;
+    return `
+      <div class="history-card">
+        <div class="hc-verdict hc-${s.verdict}">${s.verdict === 'gold' ? 'GOLD' : s.verdict === 'grave' ? 'GRAVE' : 'PENDING'}</div>
+        <div class="hc-body">
+          <div class="hc-title">${esc(q?.title || 'Quest #' + s.quest_id)}</div>
+          <div class="hc-meta">
+            ${q ? `<span class="hc-sol">${q.reward_sol} SOL</span>` : ''}
+            ${q ? `<span>${q.category}</span>` : ''}
+            <span>${fmtDate(s.submitted_at)}</span>
+            <span>Quest #${s.quest_id}</span>
+          </div>
+          ${s.verdict_note ? `<div class="hc-note">${esc(s.verdict_note)}</div>` : ''}
+        </div>
+        ${q ? `<span class="hc-rarity r-${(q.rarity||'common').toLowerCase()}">${q.rarity}</span>` : ''}
+      </div>
+    `;
+  }).join('') : '<div class="empty">No quest submissions yet. The board awaits.</div>';
+
+  // NFT cards (gold only)
+  const cardsHTML = gold.length ? gold.map(s => {
+    const q = s.quests;
+    const icon = getCardIcon(q?.rarity);
+    return `
+      <div class="nft-card">
+        <div class="nc-id">Card #${s.id}</div>
+        <div class="nc-icon">${icon}</div>
+        <div class="nc-title">${esc(q?.title?.slice(0,30) || 'Unknown Quest')}${(q?.title?.length||0)>30?'…':''}</div>
+        <div class="nc-sol">${q?.reward_sol || '?'} SOL</div>
+      </div>
+    `;
+  }).join('') : '<div class="empty" style="grid-column:1/-1">No cards earned yet. Complete a quest to mint your first card.</div>';
+
+  // Posted quests
+  const postedHTML = postedQuests.length ? postedQuests.map(q => `
+    <div class="history-card">
+      <div class="hc-verdict hc-${q.status === 'completed' ? 'gold' : q.status === 'open' ? 'pending' : 'pending'}" style="font-size:9px">${q.status.toUpperCase()}</div>
+      <div class="hc-body">
+        <div class="hc-title">${esc(q.title)}</div>
+        <div class="hc-meta">
+          <span class="hc-sol">${q.reward_sol} SOL</span>
+          <span>${q.category}</span>
+          <span>${fmtDate(q.created_at)}</span>
+        </div>
+      </div>
+      <span class="hc-rarity r-${(q.rarity||'common').toLowerCase()}">${q.rarity}</span>
+    </div>
+  `).join('') : '<div class="empty">No quests posted yet.</div>';
+
+  content.innerHTML = `
+    <!-- HEADER -->
+    <div class="profile-header">
+      <div class="profile-avatar">
+        <span class="avatar-letter">${wallet[0].toUpperCase()}</span>
+        <span class="rank-badge rank-${rank.key}">${rank.name}</span>
+      </div>
+      <div class="profile-info">
+        <div class="profile-title">Hunter ${short}</div>
+        <div class="profile-wallet">${wallet}</div>
+        <div class="profile-sub">${rank.desc}</div>
+      </div>
+    </div>
+
+    <!-- STATS -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-val">${total}</div>
+        <div class="stat-lbl">Total Quests</div>
+      </div>
+      <div class="stat-card gold-stat">
+        <div class="stat-val">${gold.length}</div>
+        <div class="stat-lbl">Gold</div>
+      </div>
+      <div class="stat-card grave-stat">
+        <div class="stat-val">${grave.length}</div>
+        <div class="stat-lbl">Grave</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val">${pending.length}</div>
+        <div class="stat-lbl">Pending</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val">${totalEarned.toFixed(2)}</div>
+        <div class="stat-lbl">SOL Earned</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val">${postedQuests.length}</div>
+        <div class="stat-lbl">Quests Posted</div>
+      </div>
+    </div>
+
+    <!-- WIN RATE -->
+    ${total > 0 ? `
+    <div class="wr-wrap">
+      <div class="wr-title">Win Rate</div>
+      <div class="wr-bar-bg"><div class="wr-bar-fill" style="width:${winRate}%"></div></div>
+      <div class="wr-labels">
+        <span>${gold.length} Gold</span>
+        <span class="wr-pct">${winRate}%</span>
+        <span>${grave.length} Grave</span>
+      </div>
+    </div>` : ''}
+
+    <!-- NFT CARDS -->
+    <div class="sec-title">Card Collection</div>
+    <p class="sec-sub">Minted on quest completion. Each card is a permanent record on Solana.</p>
+    <div class="cards-grid">${cardsHTML}</div>
+
+    <!-- HISTORY -->
+    <div class="sec-title">Quest History</div>
+    <p class="sec-sub">All submissions — judged by Corvus.</p>
+    <div class="history-list">${historyHTML}</div>
+
+    <!-- POSTED -->
+    <div class="sec-title">Quests Posted</div>
+    <p class="sec-sub">Bounties posted by this hunter.</p>
+    <div class="history-list">${postedHTML}</div>
+  `;
+}
+
+function getRank(goldCount, winRate) {
+  if (goldCount >= 20) return { key: 'legend',  name: 'Legendary Hunter', desc: 'Among the guild\'s most feared. Corvus remembers every bounty.' };
+  if (goldCount >= 8)  return { key: 'veteran', name: 'Veteran Hunter',   desc: 'Battle-tested. The board knows this name.' };
+  if (goldCount >= 3)  return { key: 'hunter',  name: 'Hunter',           desc: 'Marked by Corvus. Earning their place on the board.' };
+  return                      { key: 'novice',  name: 'Novice',           desc: 'New to the guild. The first gold awaits.' };
+}
+
+function getCardIcon(rarity) {
+  const icons = { Common: '◈', Rare: '◆', Epic: '⬡', Legendary: '✦' };
+  return icons[rarity] || '◈';
+}
+
+function esc(s) {
+  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function fmtDate(iso) {
+  if (!iso) return '—';
+  return new Date(iso).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});
+}
+</script>
+</body>
+</html>

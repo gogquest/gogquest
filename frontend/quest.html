@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GOGquest — Quest Board</title>
+<meta name="description" content="Post a bounty or submit your work. Corvus judges. Gold or Grave.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rye&family=Cinzel:wght@400;600;700&family=Special+Elite&family=Crimson+Pro:ital,wght@0,300;0,400;0,600;1,300;1,400&display=swap" rel="stylesheet">
+<style>
+:root{
+  --gold:#c8960a;--gold-b:#f0c84a;--blood:#8b1a1a;
+  --parch:#e8d4a0;--bg:#0a0704;--surface:#0e0a05;
+  --border:rgba(200,150,10,.12);--dust:#d4bf8a;
+  --faded:#7a6030;--ink:#1a0e04;
+  --fd:'Rye',cursive;--fh:'Cinzel',serif;
+  --fp:'Special Elite',cursive;--fb:'Crimson Pro',serif;
+  --common:#c8a030;--rare:#6ab0f0;--epic:#b87af0;--legendary:#f08040;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--dust);font-family:var(--fb);min-height:100vh;font-size:15px}
+
+.noise{position:fixed;inset:0;pointer-events:none;z-index:300;opacity:.12;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.05'/%3E%3C/svg%3E")}
+
+/* ── TOPBAR ── */
+.topbar{position:sticky;top:0;z-index:200;height:56px;background:rgba(10,7,4,.95);border-bottom:1px solid var(--border);backdrop-filter:blur(12px);display:flex;align-items:center;justify-content:space-between;padding:0 40px}
+.tb-logo{font-family:var(--fd);font-size:14px;color:var(--gold-b);letter-spacing:.1em;text-decoration:none}
+.tb-logo span{color:var(--faded);font-family:var(--fp);font-size:10px;letter-spacing:.2em;margin-left:8px}
+.tb-right{display:flex;align-items:center;gap:14px}
+.tb-back{font-family:var(--fp);font-size:9px;letter-spacing:.2em;color:var(--faded);text-decoration:none;text-transform:uppercase;border:1px solid var(--border);padding:7px 14px;transition:all .2s}
+.tb-back:hover{border-color:var(--gold);color:var(--gold)}
+
+/* ── WALLET CONNECT ── */
+#wallet-btn{font-family:var(--fp);font-size:9px;letter-spacing:.2em;text-transform:uppercase;padding:8px 18px;border:1px solid rgba(200,150,10,.3);background:rgba(200,150,10,.06);color:var(--gold);cursor:pointer;transition:all .25s}
+#wallet-btn:hover{background:rgba(200,150,10,.14);border-color:var(--gold)}
+#wallet-btn.connected{border-color:rgba(76,175,80,.35);background:rgba(76,175,80,.06);color:#7ecb81}
+.wallet-addr{font-family:var(--fp);font-size:9px;letter-spacing:.12em;color:var(--faded)}
+
+/* ── HERO ── */
+.page-hero{padding:64px 40px 40px;text-align:center;border-bottom:1px solid var(--border)}
+.ph-eyebrow{font-family:var(--fp);font-size:9px;letter-spacing:.38em;color:var(--gold);text-transform:uppercase;margin-bottom:14px;display:block}
+.ph-h1{font-family:var(--fd);font-size:clamp(32px,5vw,60px);color:var(--parch);line-height:1.05}
+.ph-sub{font-family:var(--fb);font-style:italic;font-size:15px;color:var(--faded);margin-top:12px}
+
+/* ── STATS BAR ── */
+.stats-bar{display:flex;align-items:center;justify-content:center;gap:40px;padding:20px 40px;border-bottom:1px solid var(--border);background:rgba(200,150,10,.02);flex-wrap:wrap}
+.sb-stat{text-align:center}
+.sb-num{font-family:var(--fd);font-size:22px;color:var(--gold)}
+.sb-lbl{font-family:var(--fp);font-size:8px;letter-spacing:.28em;color:var(--faded);text-transform:uppercase;margin-top:3px}
+
+/* ── TABS ── */
+.tabs-wrap{max-width:860px;margin:0 auto;padding:48px 40px 80px}
+.tabs-nav{display:flex;gap:0;margin-bottom:40px;border:1px solid var(--border)}
+.tab-btn{flex:1;font-family:var(--fp);font-size:10px;letter-spacing:.22em;text-transform:uppercase;padding:14px 20px;background:transparent;border:none;color:var(--faded);cursor:pointer;transition:all .25s;border-right:1px solid var(--border)}
+.tab-btn:last-child{border-right:none}
+.tab-btn:hover{color:var(--dust);background:rgba(200,150,10,.03)}
+.tab-btn.active{background:rgba(200,150,10,.07);color:var(--gold)}
+.tab-pane{display:none}
+.tab-pane.active{display:block}
+
+/* ── FORM BASE ── */
+.q-form{display:flex;flex-direction:column;gap:0}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:1px;margin-bottom:1px}
+.form-row.full{grid-template-columns:1fr}
+.form-row.triple{grid-template-columns:1fr 1fr 1fr}
+
+.field{display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--border);padding:0}
+.field-label{font-family:var(--fp);font-size:8px;letter-spacing:.28em;color:var(--faded);text-transform:uppercase;padding:12px 18px 0;pointer-events:none}
+.field input,.field textarea,.field select{background:transparent;border:none;outline:none;font-family:var(--fb);font-size:14px;color:var(--dust);padding:6px 18px 14px;resize:none;width:100%;transition:color .2s}
+.field input::placeholder,.field textarea::placeholder{color:rgba(122,96,48,.4);font-style:italic}
+.field select{cursor:pointer;-webkit-appearance:none;appearance:none}
+.field select option{background:#1a1208;color:var(--dust)}
+.field:focus-within{border-color:rgba(200,150,10,.35);background:#0f0b06}
+.field textarea{min-height:120px;line-height:1.7}
+
+/* Rarity preview badge */
+.rarity-preview{font-family:var(--fp);font-size:8px;letter-spacing:.22em;text-transform:uppercase;padding:3px 10px;border-radius:2px;display:inline-block;margin:0 18px 14px}
+.rp-common{background:rgba(200,150,10,.1);color:var(--common);border:1px solid rgba(200,150,10,.2)}
+.rp-rare{background:rgba(106,176,240,.08);color:var(--rare);border:1px solid rgba(106,176,240,.2)}
+.rp-epic{background:rgba(184,122,240,.08);color:var(--epic);border:1px solid rgba(184,122,240,.2)}
+.rp-legendary{background:rgba(240,128,64,.08);color:var(--legendary);border:1px solid rgba(240,128,64,.2)}
+
+/* ── SUBMIT BTN ── */
+.q-submit{margin-top:2px;font-family:var(--fp);font-size:11px;letter-spacing:.22em;text-transform:uppercase;padding:18px;background:var(--gold);color:var(--ink);border:none;cursor:pointer;transition:all .3s;width:100%;font-weight:700}
+.q-submit:hover{background:var(--gold-b)}
+.q-submit:disabled{opacity:.4;cursor:not-allowed}
+
+/* ── MESSAGES ── */
+.form-msg{padding:14px 18px;font-family:var(--fp);font-size:10px;letter-spacing:.16em;margin-top:2px;display:none;text-align:center}
+.msg-success{background:rgba(76,175,80,.07);border:1px solid rgba(76,175,80,.2);color:#7ecb81}
+.msg-error{background:rgba(192,57,43,.07);border:1px solid rgba(192,57,43,.25);color:#e07060}
+.msg-loading{background:rgba(200,150,10,.04);border:1px solid var(--border);color:var(--faded)}
+
+/* ── WALLET GATE ── */
+.wallet-gate{text-align:center;padding:60px 20px;border:1px solid var(--border);background:rgba(200,150,10,.02)}
+.wg-icon{font-family:var(--fd);font-size:40px;color:rgba(200,150,10,.2);margin-bottom:20px}
+.wg-title{font-family:var(--fh);font-size:16px;color:var(--dust);letter-spacing:.1em;margin-bottom:10px}
+.wg-sub{font-family:var(--fb);font-style:italic;font-size:14px;color:var(--faded);margin-bottom:24px;line-height:1.7}
+
+/* ── QUEST LIST (hunt tab) ── */
+.quest-list{display:flex;flex-direction:column;gap:2px;margin-bottom:32px}
+.quest-card{background:var(--surface);border:1px solid var(--border);padding:24px 28px;cursor:pointer;transition:all .25s;position:relative}
+.quest-card:hover{border-color:rgba(200,150,10,.3);background:#0f0b06}
+.qc-top{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:10px}
+.qc-title{font-family:var(--fh);font-size:15px;font-weight:600;color:var(--parch);letter-spacing:.06em;line-height:1.3}
+.qc-reward{font-family:var(--fd);font-size:18px;color:var(--gold);white-space:nowrap}
+.qc-meta{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.qc-cat{font-family:var(--fp);font-size:8px;letter-spacing:.24em;color:var(--faded);text-transform:uppercase}
+.qc-deadline{font-family:var(--fp);font-size:8px;letter-spacing:.18em;color:var(--faded)}
+.qc-desc{font-family:var(--fb);font-style:italic;font-size:13px;color:var(--faded);line-height:1.6;margin-top:10px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.qc-rarity{position:absolute;top:14px;right:90px;font-family:var(--fp);font-size:7px;letter-spacing:.22em;text-transform:uppercase;padding:2px 8px;border-radius:2px}
+.qc-common{background:rgba(200,150,10,.1);color:var(--common);border:1px solid rgba(200,150,10,.2)}
+.qc-rare{background:rgba(106,176,240,.08);color:var(--rare);border:1px solid rgba(106,176,240,.2)}
+.qc-epic{background:rgba(184,122,240,.08);color:var(--epic);border:1px solid rgba(184,122,240,.2)}
+.qc-legendary{background:rgba(240,128,64,.08);color:var(--legendary);border:1px solid rgba(240,128,64,.2)}
+
+.quest-list-empty{text-align:center;padding:60px 20px;font-family:var(--fb);font-style:italic;color:var(--faded)}
+
+/* ── QUEST SELECT DROPDOWN (submit tab) ── */
+.quest-select-wrap{margin-bottom:2px}
+
+/* ── FILTER BAR ── */
+.filter-bar{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;align-items:center}
+.filter-btn{font-family:var(--fp);font-size:8px;letter-spacing:.2em;text-transform:uppercase;padding:6px 14px;border:1px solid var(--border);background:transparent;color:var(--faded);cursor:pointer;transition:all .2s}
+.filter-btn:hover,.filter-btn.active{border-color:var(--gold);color:var(--gold);background:rgba(200,150,10,.05)}
+.filter-lbl{font-family:var(--fp);font-size:8px;letter-spacing:.2em;color:rgba(200,150,10,.3);text-transform:uppercase}
+
+/* ── SECTION TITLES ── */
+.sec-title{font-family:var(--fd);font-size:20px;color:var(--parch);margin-bottom:6px}
+.sec-sub{font-family:var(--fb);font-style:italic;font-size:13px;color:var(--faded);margin-bottom:28px;line-height:1.6}
+.sec-divider{height:1px;background:linear-gradient(90deg,var(--border),transparent);margin:32px 0}
+
+/* Mobile */
+@media(max-width:600px){
+  .form-row{grid-template-columns:1fr}
+  .form-row.triple{grid-template-columns:1fr}
+  .topbar{padding:0 20px}
+  .tabs-wrap{padding:32px 20px 60px}
+  .stats-bar{gap:24px}
+}
+</style>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="apple-touch-icon" href="favicon.svg">
+</head>
+<body>
+<div class="noise"></div>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <a href="index.html" class="tb-logo">GOGquest <span>/ Quest Board</span></a>
+  <div class="tb-right">
+    <a href="index.html" class="tb-back">← Home</a>
+    <span class="wallet-addr" id="wallet-display"></span>
+    <button id="wallet-btn" onclick="toggleWallet()">Connect Phantom</button>
+  </div>
+</div>
+
+<!-- HERO -->
+<div class="page-hero">
+  <span class="ph-eyebrow">The Guild Board</span>
+  <h1 class="ph-h1">Post. Hunt. Collect.</h1>
+  <p class="ph-sub">Every quest ends in Gold or Grave. Corvus does not negotiate.</p>
+</div>
+
+<!-- STATS BAR -->
+<div class="stats-bar">
+  <div class="sb-stat"><div class="sb-num" id="stat-open">—</div><div class="sb-lbl">Open Quests</div></div>
+  <div class="sb-stat"><div class="sb-num" id="stat-total">—</div><div class="sb-lbl">Total Posted</div></div>
+  <div class="sb-stat"><div class="sb-num" id="stat-completed">—</div><div class="sb-lbl">Completed</div></div>
+  <div class="sb-stat"><div class="sb-num" id="stat-sol">—</div><div class="sb-lbl">SOL Available</div></div>
+</div>
+
+<!-- TABS -->
+<div class="tabs-wrap">
+  <div class="tabs-nav">
+    <button class="tab-btn active" onclick="switchTab('hunt')">⬡ Hunt — Browse Quests</button>
+    <button class="tab-btn" onclick="switchTab('post')">✦ Post a Quest</button>
+    <button class="tab-btn" onclick="switchTab('submit')">↑ Submit Work</button>
+  </div>
+
+  <!-- ── TAB: HUNT ── -->
+  <div class="tab-pane active" id="tab-hunt">
+    <div class="sec-title">Open Quests</div>
+    <p class="sec-sub">Connect Phantom to claim a quest. Complete it before the deadline.<br>Corvus judges. Gold or Grave.</p>
+
+    <div class="filter-bar">
+      <span class="filter-lbl">Filter:</span>
+      <button class="filter-btn active" onclick="filterQuests('all',this)">All</button>
+      <button class="filter-btn" onclick="filterQuests('Design',this)">Design</button>
+      <button class="filter-btn" onclick="filterQuests('Dev',this)">Dev</button>
+      <button class="filter-btn" onclick="filterQuests('Content',this)">Content</button>
+      <button class="filter-btn" onclick="filterQuests('Research',this)">Research</button>
+      <button class="filter-btn" onclick="filterQuests('Other',this)">Other</button>
+    </div>
+
+    <div class="quest-list" id="quest-list">
+      <div class="quest-list-empty">Loading quests...</div>
+    </div>
+  </div>
+
+  <!-- ── TAB: POST ── -->
+  <div class="tab-pane" id="tab-post">
+    <div class="sec-title">Post a Quest</div>
+    <p class="sec-sub">Lock SOL in escrow. Corvus assigns rarity. Hunters come to you.<br>Write clear acceptance criteria — Corvus judges against exactly what you write.</p>
+
+    <!-- Wallet gate -->
+    <div class="wallet-gate" id="post-gate">
+      <div class="wg-icon">⬡</div>
+      <div class="wg-title">Connect Your Wallet First</div>
+      <p class="wg-sub">Phantom wallet required to post a quest.<br>Your wallet becomes the quest giver address on-chain.</p>
+      <button id="wallet-btn-gate" class="q-submit" style="max-width:280px;margin:0 auto" onclick="toggleWallet()">Connect Phantom</button>
+    </div>
+
+    <!-- Form (shown after connect) -->
+    <form class="q-form" id="post-form" style="display:none" onsubmit="submitPostQuest(event)">
+      <div class="form-row full">
+        <div class="field">
+          <span class="field-label">Quest Title *</span>
+          <input type="text" name="title" placeholder="e.g. Design a Corvus sticker pack" maxlength="80" required>
+        </div>
+      </div>
+
+      <div class="form-row full" style="margin-bottom:1px">
+        <div class="field">
+          <span class="field-label">Description & Acceptance Criteria *</span>
+          <textarea name="description" placeholder="Describe the task in detail. What counts as done? What format should deliverables be in? Corvus will judge against this text." required></textarea>
+        </div>
+      </div>
+
+      <div class="form-row triple">
+        <div class="field">
+          <span class="field-label">Category *</span>
+          <select name="category" required>
+            <option value="">Select...</option>
+            <option value="Design">Design</option>
+            <option value="Dev">Dev</option>
+            <option value="Content">Content</option>
+            <option value="Research">Research</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+        <div class="field" id="reward-field">
+          <span class="field-label">Reward (SOL) *</span>
+          <input type="number" name="reward_sol" placeholder="e.g. 0.5" step="0.001" min="0.01" required oninput="updateRarity(this.value)">
+          <span class="rarity-preview rp-common" id="rarity-preview">Common</span>
+        </div>
+        <div class="field">
+          <span class="field-label">Deadline *</span>
+          <input type="datetime-local" name="deadline" required>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="field">
+          <span class="field-label">Your X or Telegram (for contact)</span>
+          <input type="text" name="contact" placeholder="@yourhandle or t.me/yourname">
+        </div>
+        <div class="field">
+          <span class="field-label">Reference / Brief Link (optional)</span>
+          <input type="url" name="attachment_url" placeholder="https://...">
+        </div>
+      </div>
+
+      <div class="form-row full" style="margin-top:2px">
+        <div class="field" style="background:rgba(200,150,10,.03);padding:16px 18px;flex-direction:row;align-items:center;justify-content:space-between">
+          <span style="font-family:var(--fp);font-size:9px;letter-spacing:.2em;color:var(--faded);text-transform:uppercase">Posting as</span>
+          <span id="post-wallet-display" style="font-family:var(--fp);font-size:10px;letter-spacing:.12em;color:var(--gold)">—</span>
+        </div>
+      </div>
+
+      <button type="submit" class="q-submit" id="post-submit-btn">Post Quest — Lock Reward in Escrow</button>
+      <div class="form-msg" id="post-msg"></div>
+    </form>
+  </div>
+
+  <!-- ── TAB: SUBMIT ── -->
+  <div class="tab-pane" id="tab-submit">
+    <div class="sec-title">Submit Your Work</div>
+    <p class="sec-sub">Select the quest you claimed, link your deliverable, and let Corvus judge.<br>Gold — escrow releases. Grave — attempt burned on-chain.</p>
+
+    <!-- Wallet gate -->
+    <div class="wallet-gate" id="submit-gate">
+      <div class="wg-icon">↑</div>
+      <div class="wg-title">Connect Your Wallet First</div>
+      <p class="wg-sub">Phantom wallet required to submit work.<br>Only the wallet that claimed the quest can submit.</p>
+      <button class="q-submit" style="max-width:280px;margin:0 auto" onclick="toggleWallet()">Connect Phantom</button>
+    </div>
+
+    <!-- Form -->
+    <form class="q-form" id="submit-form" style="display:none" onsubmit="submitWork(event)">
+      <div class="form-row full quest-select-wrap">
+        <div class="field">
+          <span class="field-label">Quest ID *</span>
+          <input type="number" name="quest_id" placeholder="Enter quest ID (visible on the board)" min="1" required>
+        </div>
+      </div>
+
+      <div class="form-row full">
+        <div class="field">
+          <span class="field-label">Deliverable URL *</span>
+          <input type="url" name="deliverable_url" placeholder="https://github.com/you/... or drive link or live URL" required>
+        </div>
+      </div>
+
+      <div class="form-row full">
+        <div class="field">
+          <span class="field-label">Notes to Corvus (optional)</span>
+          <textarea name="notes" placeholder="Explain your approach, highlight how you met each requirement, or add context for the judge..." style="min-height:100px"></textarea>
+        </div>
+      </div>
+
+      <div class="form-row full">
+        <div class="field" style="background:rgba(200,150,10,.03);padding:16px 18px;flex-direction:row;align-items:center;justify-content:space-between">
+          <span style="font-family:var(--fp);font-size:9px;letter-spacing:.2em;color:var(--faded);text-transform:uppercase">Submitting as</span>
+          <span id="submit-wallet-display" style="font-family:var(--fp);font-size:10px;letter-spacing:.12em;color:var(--gold)">—</span>
+        </div>
+      </div>
+
+      <button type="submit" class="q-submit" id="submit-btn">Submit Work — Let Corvus Judge</button>
+      <div class="form-msg" id="submit-msg"></div>
+    </form>
+  </div>
+</div>
+
+<script>
+// ── CONFIG ──────────────────────────────────────────────────────────────────
+const SB_URL = 'https://nltmbfdxzljysxdtiowp.supabase.co';
+const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5sdG1iZmR4emxqeXN4ZHRpb3dwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzc0NDE5ODIsImV4cCI6MjA5MzAxNzk4Mn0.6g4p-Y-I58UmW1feu4-8jzTf6xSatm5t3ZtBn7jfcP8';
+
+// ── STATE ────────────────────────────────────────────────────────────────────
+let walletAddress = null;
+let allQuests     = [];
+let activeFilter  = 'all';
+
+// ── SUPABASE HELPERS ─────────────────────────────────────────────────────────
+const sbHeaders = () => ({
+  'Content-Type':  'application/json',
+  'apikey':         SB_KEY,
+  'Authorization': `Bearer ${SB_KEY}`,
+});
+
+async function sbGet(path) {
+  const r = await fetch(`${SB_URL}/rest/v1/${path}`, { headers: sbHeaders() });
+  if (!r.ok) throw new Error(await r.text());
+  return r.json();
+}
+
+async function sbPost(table, data) {
+  const r = await fetch(`${SB_URL}/rest/v1/${table}`, {
+    method: 'POST',
+    headers: { ...sbHeaders(), 'Prefer': 'return=representation' },
+    body: JSON.stringify(data),
+  });
+  if (!r.ok) throw new Error(await r.text());
+  return r.json();
+}
+
+async function sbRpc(fn, body = {}) {
+  const r = await fetch(`${SB_URL}/rest/v1/rpc/${fn}`, {
+    method: 'POST',
+    headers: sbHeaders(),
+    body: JSON.stringify(body),
+  });
+  if (!r.ok) throw new Error(await r.text());
+  return r.json();
+}
+
+// ── PHANTOM WALLET ───────────────────────────────────────────────────────────
+async function toggleWallet() {
+  if (walletAddress) {
+    disconnectWallet();
+    return;
+  }
+  await connectWallet();
+}
+
+async function connectWallet() {
+  const phantom = window.solana;
+  if (!phantom?.isPhantom) {
+    alert('Phantom wallet not found.\nInstall it at phantom.app');
+    window.open('https://phantom.app', '_blank');
+    return;
+  }
+  try {
+    const resp = await phantom.connect();
+    walletAddress = resp.publicKey.toString();
+    onWalletConnected();
+  } catch (e) {
+    console.warn('Wallet connect rejected:', e);
+  }
+}
+
+function disconnectWallet() {
+  window.solana?.disconnect();
+  walletAddress = null;
+  onWalletDisconnected();
+}
+
+function onWalletConnected() {
+  const short = walletAddress.slice(0,4) + '...' + walletAddress.slice(-4);
+
+  document.getElementById('wallet-btn').textContent = short + ' — Disconnect';
+  document.getElementById('wallet-btn').classList.add('connected');
+  document.getElementById('wallet-display').textContent = short;
+
+  // Show forms, hide gates
+  document.getElementById('post-gate').style.display    = 'none';
+  document.getElementById('submit-gate').style.display  = 'none';
+  document.getElementById('post-form').style.display    = 'flex';
+  document.getElementById('submit-form').style.display  = 'flex';
+
+  // Show wallet in forms
+  document.getElementById('post-wallet-display').textContent   = walletAddress;
+  document.getElementById('submit-wallet-display').textContent = walletAddress;
+}
+
+function onWalletDisconnected() {
+  document.getElementById('wallet-btn').textContent = 'Connect Phantom';
+  document.getElementById('wallet-btn').classList.remove('connected');
+  document.getElementById('wallet-display').textContent = '';
+
+  document.getElementById('post-gate').style.display    = 'block';
+  document.getElementById('submit-gate').style.display  = 'block';
+  document.getElementById('post-form').style.display    = 'none';
+  document.getElementById('submit-form').style.display  = 'none';
+}
+
+// Auto-reconnect if previously connected
+window.addEventListener('load', async () => {
+  if (window.solana?.isConnected) {
+    try {
+      const resp = await window.solana.connect({ onlyIfTrusted: true });
+      walletAddress = resp.publicKey.toString();
+      onWalletConnected();
+    } catch {}
+  }
+  loadStats();
+  loadQuests();
+});
+
+// ── TABS ─────────────────────────────────────────────────────────────────────
+function switchTab(name) {
+  document.querySelectorAll('.tab-btn').forEach((b,i) => {
+    b.classList.toggle('active', ['hunt','post','submit'][i] === name);
+  });
+  document.querySelectorAll('.tab-pane').forEach(p => {
+    p.classList.toggle('active', p.id === `tab-${name}`);
+  });
+}
+
+// ── RARITY PREVIEW ───────────────────────────────────────────────────────────
+function updateRarity(val) {
+  const sol = parseFloat(val);
+  const el  = document.getElementById('rarity-preview');
+  if (!sol || isNaN(sol)) { el.textContent = '—'; el.className = 'rarity-preview rp-common'; return; }
+  if (sol >= 20) { el.textContent = 'Legendary'; el.className = 'rarity-preview rp-legendary'; }
+  else if (sol >= 5) { el.textContent = 'Epic'; el.className = 'rarity-preview rp-epic'; }
+  else if (sol >= 1) { el.textContent = 'Rare'; el.className = 'rarity-preview rp-rare'; }
+  else { el.textContent = 'Common'; el.className = 'rarity-preview rp-common'; }
+}
+
+// ── STATS ─────────────────────────────────────────────────────────────────────
+async function loadStats() {
+  try {
+    const s = await sbRpc('get_quest_stats');
+    document.getElementById('stat-open').textContent      = s.open      ?? '0';
+    document.getElementById('stat-total').textContent     = s.total     ?? '0';
+    document.getElementById('stat-completed').textContent = s.completed ?? '0';
+    document.getElementById('stat-sol').textContent       = (s.total_sol ?? 0).toFixed(1) + ' SOL';
+  } catch(e) { console.warn('Stats error:', e); }
+}
+
+// ── LOAD QUESTS ───────────────────────────────────────────────────────────────
+async function loadQuests() {
+  try {
+    allQuests = await sbGet("quests?select=*&status=eq.open&order=created_at.desc&limit=50");
+    renderQuests();
+  } catch(e) {
+    document.getElementById('quest-list').innerHTML =
+      '<div class="quest-list-empty">Failed to load quests. Try refreshing.</div>';
+  }
+}
+
+function renderQuests() {
+  const list = document.getElementById('quest-list');
+  const quests = activeFilter === 'all'
+    ? allQuests
+    : allQuests.filter(q => q.category === activeFilter);
+
+  if (!quests.length) {
+    list.innerHTML = '<div class="quest-list-empty">No quests found. Be the first to post one.</div>';
+    return;
+  }
+
+  list.innerHTML = quests.map(q => {
+    const rarity    = (q.rarity || 'Common').toLowerCase();
+    const deadline  = new Date(q.deadline).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});
+    const shortAddr = q.poster_wallet.slice(0,4) + '...' + q.poster_wallet.slice(-4);
+    return `
+      <div class="quest-card">
+        <span class="qc-rarity qc-${rarity}">${q.rarity}</span>
+        <div class="qc-top">
+          <div class="qc-title">#${q.id} — ${escHtml(q.title)}</div>
+          <div class="qc-reward">${q.reward_sol} SOL</div>
+        </div>
+        <div class="qc-meta">
+          <span class="qc-cat">${q.category}</span>
+          <span class="qc-deadline">Deadline: ${deadline}</span>
+          <span class="qc-cat">By: ${shortAddr}</span>
+          ${q.contact ? `<span class="qc-cat">Contact: ${escHtml(q.contact)}</span>` : ''}
+        </div>
+        <div class="qc-desc">${escHtml(q.description)}</div>
+      </div>
+    `;
+  }).join('');
+}
+
+function filterQuests(cat, btn) {
+  activeFilter = cat;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderQuests();
+}
+
+function escHtml(str) {
+  return String(str)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ── POST QUEST ────────────────────────────────────────────────────────────────
+async function submitPostQuest(e) {
+  e.preventDefault();
+  if (!walletAddress) { alert('Connect wallet first.'); return; }
+
+  const form = e.target;
+  const btn  = document.getElementById('post-submit-btn');
+  const msg  = document.getElementById('post-msg');
+
+  const deadline = new Date(form.deadline.value);
+  if (deadline <= new Date()) {
+    showMsg(msg, 'error', 'Deadline must be in the future.');
+    return;
+  }
+
+  const payload = {
+    title:          form.title.value.trim(),
+    description:    form.description.value.trim(),
+    category:       form.category.value,
+    reward_sol:     parseFloat(form.reward_sol.value),
+    deadline:       deadline.toISOString(),
+    poster_wallet:  walletAddress,
+    contact:        form.contact.value.trim() || null,
+    attachment_url: form.attachment_url.value.trim() || null,
+  };
+
+  btn.disabled = true;
+  showMsg(msg, 'loading', 'Posting quest...');
+
+  try {
+    const result = await sbPost('quests', payload);
+    const quest  = result[0];
+
+    showMsg(msg, 'success',
+      `✓ Quest #${quest.id} posted. Rarity: ${quest.rarity}. Corvus is watching.`
+    );
+    form.reset();
+    document.getElementById('rarity-preview').textContent = '—';
+
+    loadQuests();
+    loadStats();
+
+  } catch(err) {
+    console.error(err);
+    showMsg(msg, 'error', 'Failed to post quest. Check your inputs and try again.');
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+// ── SUBMIT WORK ───────────────────────────────────────────────────────────────
+async function submitWork(e) {
+  e.preventDefault();
+  if (!walletAddress) { alert('Connect wallet first.'); return; }
+
+  const form = e.target;
+  const btn  = document.getElementById('submit-btn');
+  const msg  = document.getElementById('submit-msg');
+
+  const questId = parseInt(form.quest_id.value);
+
+  const payload = {
+    quest_id:        questId,
+    hunter_wallet:   walletAddress,
+    deliverable_url: form.deliverable_url.value.trim(),
+    notes:           form.notes.value.trim() || null,
+  };
+
+  btn.disabled = true;
+  showMsg(msg, 'loading', 'Submitting to Corvus...');
+
+  try {
+    await sbPost('submissions', payload);
+
+    showMsg(msg, 'success',
+      `✓ Submission recorded for Quest #${questId}. Corvus is evaluating. Gold or Grave.`
+    );
+    form.reset();
+
+  } catch(err) {
+    console.error(err);
+    showMsg(msg, 'error', 'Submission failed. Make sure the quest ID is valid.');
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+// ── MSG HELPER ────────────────────────────────────────────────────────────────
+function showMsg(el, type, text) {
+  el.className = `form-msg msg-${type}`;
+  el.textContent = text;
+  el.style.display = 'block';
+}
+
+// ── SET MIN DEADLINE ──────────────────────────────────────────────────────────
+window.addEventListener('DOMContentLoaded', () => {
+  const dl = document.querySelector('input[name="deadline"]');
+  if (dl) {
+    const now = new Date();
+    now.setMinutes(now.getMinutes() - now.getTimezoneOffset() + 60);
+    dl.min = now.toISOString().slice(0,16);
+  }
+});
+</script>
+</body>
+</html>
